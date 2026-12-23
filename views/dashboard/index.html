@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>独处日志 · Humanlike_AloneTime</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script>
+    /* AstrBot 的页面桥接 SDK 需要自己引：从 URL 的 /_t/<token> 取 asset_token */
+    (function () {
+      var m = (location.pathname || "").match(/\/_t\/([^\/]+)/);
+      var token = m ? m[1] : "";
+      var s = document.createElement("script");
+      s.src = "/api/v1/plugins/page-bridge-sdk.js?asset_token=" + encodeURIComponent(token);
+      s.async = false;
+      document.head.appendChild(s);
+    })();
+  </script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <div class="brand-icon">🌙</div>
+        <div>
+          <h1>独处时光 <span class="title-quiet">/ 独处日志</span></h1>
+          <p class="sub">电脑空着的时候，她自己干了什么</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="updated" id="updatedAt"></span>
+        <button class="ghost" id="refreshBtn" type="button">刷新</button>
+      </div>
+    </header>
+
+    <section class="hero" id="hero">
+      <div class="hero-left">
+        <div class="hero-eyebrow">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusPill">读取中…</span>
+        </div>
+        <h2 id="statusTitle">正在读取她的独处状态…</h2>
+        <p class="hero-desc" id="statusDesc">…</p>
+        <div class="bg-bars">
+          <div class="bg-bar">
+            <div class="bg-bar-head"><span>键鼠空闲</span><span id="idleVal">—</span></div>
+            <div class="track"><i id="idleBar"></i></div>
+          </div>
+          <div class="bg-bar">
+            <div class="bg-bar-head"><span>没人说话</span><span id="chatVal">—</span></div>
+            <div class="track"><i id="chatBar"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="hero-note" id="heroNote">…</div>
+        <div class="hero-stamp" id="heroStamp"></div>
+      </div>
+    </section>
+
+    <section class="stats" id="stats"></section>
+
+    <div class="cols">
+      <main class="main-col">
+        <section class="card block">
+          <div class="block-head diary-head">
+            <div>
+              <h2>独处日志</h2>
+              <p class="hint" id="diaryHint">她每次看完、读完、发完呆后留下的记录</p>
+            </div>
+            <div class="tabs" id="kindTabs">
+              <button type="button" class="tab on" data-kind="">全部 <em id="cntAll"></em></button>
+              <button type="button" class="tab" data-kind="watch">🎬 电影 <em id="cntWatch"></em></button>
+              <button type="button" class="tab" data-kind="read">📖 读书 <em id="cntRead"></em></button>
+              <button type="button" class="tab" data-kind="think">💭 发呆 <em id="cntThink"></em></button>
+            </div>
+          </div>
+          <div class="search-row">
+            <span class="search-ico">⌕</span>
+            <input id="searchInput" placeholder="搜片名、书名、感想…" autocomplete="off" />
+            <button class="ghost small" id="clearSearch" type="button" hidden>清空</button>
+          </div>
+          <div id="diaryList" class="timeline"><div class="empty">加载中…</div></div>
+          <div class="more-row">
+            <button class="ghost" id="moreBtn" type="button" hidden>加载更多</button>
+            <span class="hint" id="diaryFoot"></span>
+          </div>
+        </section>
+      </main>
+
+      <aside class="side-col">
+        <section class="card block">
+          <div class="block-head"><h2>正在看 / 读</h2><span class="hint" id="mediaHint"></span></div>
+          <div id="mediaBox"><div class="empty small-empty">加载中…</div></div>
+        </section>
+        <section class="card block">
+          <div class="block-head"><h2>从独处里悟到的</h2><span class="hint" id="lessonHint"></span></div>
+          <div id="lessonsBox"><div class="empty small-empty">加载中…</div></div>
+        </section>
+        <section class="card block">
+          <div class="block-head"><h2>独处条件</h2></div>
+          <div id="configBox"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="foot" id="foot">加载中…</footer>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>

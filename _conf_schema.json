@@ -1,0 +1,152 @@
+{
+  "enabled": {
+    "description": "总开关：电脑空闲时允许她自己去玩",
+    "hint": "关掉后完全不检查空闲、不做任何独处活动。默认开",
+    "type": "bool",
+    "default": true
+  },
+  "idle_start_minutes": {
+    "description": "键鼠停下多久才算电脑空闲",
+    "hint": "默认 20 分钟。她用 Windows GetLastInputInfo 判断，鼠标键盘一动不动才动手",
+    "type": "int",
+    "default": 20
+  },
+  "chat_quiet_minutes": {
+    "description": "没人找她说话多久后才算独处",
+    "hint": "最近还有人在聊天（主人发消息）就先不玩。默认 15 分钟",
+    "type": "int",
+    "default": 15
+  },
+  "check_interval_minutes": {
+    "description": "每隔多久看一眼有没有空闲",
+    "hint": "只看键鼠和聊天，不调模型，很轻。默认 2 分钟",
+    "type": "int",
+    "default": 2
+  },
+  "startup_delay_seconds": {
+    "description": "启动后先等多少秒再开始检查",
+    "hint": "默认 30 秒，避免和其他插件抢资源",
+    "type": "int",
+    "default": 30
+  },
+  "min_gap_minutes": {
+    "description": "两次独处活动之间至少隔多少分钟",
+    "hint": "默认 30 分钟，避免一直占着电脑",
+    "type": "int",
+    "default": 30
+  },
+  "max_sessions_per_day": {
+    "description": "一天最多自己找几次事做",
+    "hint": "默认 6 次；每次只推进一小段（看一小段电影或读一页书）",
+    "type": "int",
+    "default": 6
+  },
+  "movie_dirs": {
+    "description": "电影文件夹",
+    "hint": "可填多个路径，用分号或换行隔开。里面的 mp4/mkv/avi 等会被当作电影库",
+    "type": "string",
+    "default": ""
+  },
+  "book_dirs": {
+    "description": "电子书文件夹",
+    "hint": "可填多个路径，用分号或换行隔开。支持 txt / md / epub（装了 PyMuPDF 还能读 pdf）",
+    "type": "string",
+    "default": ""
+  },
+  "movie_exts": {
+    "description": "算作电影的后缀",
+    "hint": "留空用默认：.mp4,.mkv,.avi,.mov,.webm,.m4v,.wmv,.flv,.ts",
+    "type": "string",
+    "default": ""
+  },
+  "book_exts": {
+    "description": "算作书的后缀",
+    "hint": "留空用默认：.txt,.md,.epub,.pdf",
+    "type": "string",
+    "default": ""
+  },
+  "watch_chunk_seconds": {
+    "description": "每次看电影看多长",
+    "hint": "默认 90 秒。一次只看一小段，看完记下位置，下次接着看；很慢，像人一样",
+    "type": "int",
+    "default": 90
+  },
+  "read_chars": {
+    "description": "每次读书读多少字",
+    "hint": "默认 1800 字。读完记下读到哪，下次继续",
+    "type": "int",
+    "default": 1800
+  },
+  "ffmpeg_path": {
+    "description": "ffmpeg.exe 的路径",
+    "hint": "留空就在 PATH 里找。看电影时要它抽音轨、探时长",
+    "type": "string",
+    "default": "ffmpeg"
+  },
+  "asr_dir": {
+    "description": "本机语音识别文件夹",
+    "hint": "里面要有 sherpa-onnx-offline.exe + model.int8.onnx + tokens.txt；留空会去 ffmpeg 旁边找 asr 文件夹",
+    "type": "string",
+    "default": ""
+  },
+  "local_base_url": {
+    "description": "本机 Ollama 地址",
+    "hint": "只允许 localhost 或内网地址，避免偷偷调到付费 API。默认 http://127.0.0.1:11434",
+    "type": "string",
+    "default": "http://127.0.0.1:11434"
+  },
+  "local_model": {
+    "description": "独处时用的本机模型",
+    "hint": "Ollama 里已经拉下来的模型名，例如 qwen2.5:7b（不思考、更听话）。她独处时的所有想法都用它，不花钱",
+    "type": "string",
+    "default": "qwen2.5:7b"
+  },
+  "local_timeout_sec": {
+    "description": "本机模型单次最长等多久",
+    "hint": "本机小模型可能慢，默认 240 秒",
+    "type": "int",
+    "default": 240
+  },
+  "local_num_ctx": {
+    "description": "本机模型的上下文长度",
+    "hint": "默认 4096；越大越吃显存",
+    "type": "int",
+    "default": 4096
+  },
+  "local_keep_alive": {
+    "description": "本机模型用完留不留显存",
+    "hint": "默认 0s：用完立刻退出，把显卡让给 Breeze 语音和其他任务；填 5m 会留 5 分钟但更省加载时间",
+    "type": "string",
+    "default": "0s"
+  },
+  "owner_qq": {
+    "description": "主人的 QQ 号",
+    "hint": "只有这个 QQ 发消息才算「还在聊」；留空 = 任何人发消息都算",
+    "type": "string",
+    "default": ""
+  },
+  "inject_recent_enabled": {
+    "description": "聊天时告诉她最近独处做了什么",
+    "hint": "只注入一小句最近一次独处的记录，默认开；不想让她主动提起就关",
+    "type": "bool",
+    "default": true
+  },
+  "player_enabled": {
+    "description": "看电影时用本地播放器放这一小段",
+    "hint": "开：用本机播放器真放出来（有窗口有声音）；主人一回来/发消息就立刻停。关：只读字幕/听写，不打开播放器窗口",
+    "type": "bool",
+    "default": true
+  },
+  "player_path": {
+    "description": "本地播放器路径",
+    "hint": "填 mpv.exe 或 ffplay.exe 的完整路径；留空就找 PATH 里的 mpv / ffplay",
+    "type": "string",
+    "default": "mpv"
+  },
+  "player_volume": {
+    "description": "播放器音量（0-100）",
+    "hint": "默认 50；怕吵可以调低或设 0",
+    "type": "int",
+    "default": 50
+  }
+}
