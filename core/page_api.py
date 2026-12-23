@@ -18,7 +18,7 @@ from astrbot.api.web import json_response, request
 PLUGIN_NAME = "Humanlike_AloneTime"
 PAGE_API_PREFIX = f"/{PLUGIN_NAME}/page"
 
-KIND_CN = {"watch": "看电影", "read": "读书", "think": "发呆"}
+KIND_CN = {"watch": "看电影", "read": "读书", "think": "发呆", "study": "学习"}
 
 
 def _fmt_ts(ts: Any) -> str:

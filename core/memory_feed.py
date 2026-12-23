@@ -10,8 +10,9 @@ _KIND_PREFIX = {
     "watch": "今天电脑空着的时候，我自己看了电影《{title}》的一段：",
     "read": "今天电脑空着的时候，我自己读了《{title}》：",
     "think": "今天电脑空着的时候，我自己待了一会儿，心里想：",
+    "study": "今天电脑空着的时候，我自己学了一点东西「{title}」：",
 }
-_KIND_CN = {"watch": "看了电影", "read": "读了书", "think": "发了会儿呆"}
+_KIND_CN = {"watch": "看了电影", "read": "读了书", "think": "发了会儿呆", "study": "学了一点东西"}
 
 
 def diary_content(kind: str, title: str, diary: str, lesson: str = "") -> str:
@@ -28,7 +29,12 @@ def knowledge_content(kind: str, title: str, diary: str, lesson: str = "", at: f
     what = _KIND_CN.get(str(kind or ""), "待了一会儿")
     text = f"{day} 电脑空着的时候，我自己{what}"
     if title:
-        text += f"《{title}》" if kind != "think" else f"：{title}"
+        if kind == "think":
+            text += f"：{title}"
+        elif kind == "study":
+            text += f"「{title}」"
+        else:
+            text += f"《{title}》"
     text += f"：{str(diary or '').strip()}"
     if str(lesson or "").strip():
         text += f"；收获：{str(lesson).strip()}"

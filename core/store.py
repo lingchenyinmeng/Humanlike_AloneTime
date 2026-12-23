@@ -323,7 +323,7 @@ class AloneStore:
         where: list[str] = []
         params: list = []
         kind = str(kind or "").strip()
-        if kind in ("watch", "read", "think"):
+        if kind in ("watch", "read", "study", "think"):
             where.append("kind = ?")
             params.append(kind)
         q = str(q or "").strip()[:60]

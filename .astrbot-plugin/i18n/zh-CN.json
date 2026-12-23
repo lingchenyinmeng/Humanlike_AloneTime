@@ -2,6 +2,17 @@
   "views": {
     "dashboard": {
       "title": "独处日志"
+    },
+    "learning": {
+      "title": "学习"
+    }
+  },
+  "pages": {
+    "dashboard": {
+      "title": "独处日志"
+    },
+    "learning": {
+      "title": "学习"
     }
   }
 }

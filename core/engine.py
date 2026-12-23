@@ -54,13 +54,15 @@ def recent_activity_text(recent: list[dict] | None) -> str:
     之前 think《发呆的时候》会重复三次，小模型会误当成一首叫《发呆的时候》的歌。
     发呆就是发呆，不配标题；看电影/读书才带片名书名；重复的只留一次。
     """
-    labels = {"watch": "看了电影", "read": "读了书", "think": "发过呆"}
+    labels = {"watch": "看了电影", "read": "读了书", "think": "发过呆", "study": "学了点东西"}
     parts: list[str] = []
     for r in (recent or [])[:3]:
         kind = str((r or {}).get("kind") or "")
         title = str((r or {}).get("title") or "").strip()
         if kind == "think":
             s = "发过呆"
+        elif kind == "study" and title:
+            s = f"学了点东西「{title}」"
         elif kind in ("watch", "read") and title:
             s = f"{labels[kind]}《{title}》"
         elif kind in labels:
@@ -212,7 +214,12 @@ class AloneEngine:
     async def _choose_kind(self, options: list[str], sugg: dict, recent: list[dict]) -> str:
         if len(options) == 1:
             return options[0]
-        labels = {"watch": "看一点电影", "read": "读一点书", "think": "发会儿呆，写两句心里话"}
+        labels = {
+            "watch": "看一点电影",
+            "read": "读一点书",
+            "study": "学点东西，弄明白一件最近好奇的事",
+            "think": "发会儿呆，写两句心里话",
+        }
         lines = []
         for i, k in enumerate(options, 1):
             t = sugg.get(k) or ""
@@ -237,14 +244,14 @@ class AloneEngine:
                         and len(recent) >= 2
                         and all(str(r.get("kind") or "") == picked for r in recent[:2])
                     ):
-                        for k in ("watch", "read", "think"):
+                        for k in ("watch", "read", "study", "think"):
                             if k in options and k != picked:
                                 return k
                     return picked
         except Exception:
             pass
         # 回退：避开上一次做的，按顺序轮
-        order = ["watch", "read", "think"]
+        order = ["watch", "read", "study", "think"]
         last = (recent or [{}])[0].get("kind") if recent else ""
         if last in order:
             order = order[order.index(last) + 1 :] + order[: order.index(last) + 1]
@@ -393,7 +400,14 @@ class AloneEngine:
 
     # ---------- 入口 ----------
 
-    async def run(self, *, get_persona=None, still_idle=None) -> ActivityResult | None:
+    async def run(
+        self,
+        *,
+        get_persona=None,
+        still_idle=None,
+        study_available: bool = False,
+        study_handler=None,
+    ) -> ActivityResult | None:
         lib = await self._refresh_library()
         options: list[str] = []
         sugg: dict = {}
@@ -405,6 +419,8 @@ class AloneEngine:
         if lib["books"]:
             options.append("read")
             sugg["read"] = lib["books"][0].get("title") or ""
+        if study_available and study_handler is not None:
+            options.append("study")
         options.append("think")
         recent = await self.store.recent_diary(limit=3)
         persona = await self._persona(get_persona)
@@ -414,6 +430,8 @@ class AloneEngine:
             res = await self._watch(lib, persona, still_idle=still_idle)
         elif kind == "read":
             res = await self._read(lib, persona)
+        elif kind == "study" and study_handler is not None:
+            res = await study_handler()
         if res is None:
             res = await self._think(persona, recent)
         return res

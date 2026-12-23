@@ -1,4 +1,4 @@
-# Humanlike_AloneTime · 独处时光
+# Humanlike_AloneTime · 独处时光（含学习）
 
 电脑空着的时候，她自己找点事做。
 
@@ -6,16 +6,27 @@
 所有「想」的事情都由**本机 Ollama 小模型**来想，不花外部 API 的钱；每一步都慢一点，
 像真的在过日子。
 
+> **v2.0.0：原 Humanlike_Learning 已并入本插件。**
+> 独处活动多了一个「学点东西」：求知欲攒够了、今天还没学满时，她会在独处时去弄明白一件
+> 最近好奇的事；学到的连同自己的看法写进记忆/知识库。原来的学习面板现在是本插件的
+> **学习** 页面（`views/learning`），原 `/学习` 命令、`learn_about` / `my_learnings`
+> 工具都还在。独处日志和学到的知识在同一个插件里。
+
 ## 她会干什么
 
 | 活动 | 怎么做 | 本机 |
 |---|---|---|
 | 看一点电影 | 从电影文件夹里挑一部没看完的，按 `watch_chunk_seconds`（默认 90 秒）读字幕；没字幕就用本机 sherpa-onnx 听这一段的声音；让本机模型写一句感想，记下看到第几秒，下次接着看 | ffmpeg + 本地 ASR + Ollama |
 | 读一点书 | 从书文件夹挑一本没读完的，读 `read_chars`（默认 1800 字）的一段，写一句读后想法，记下读到哪 | txt / md / epub（装了 PyMuPDF 还可读 pdf）+ Ollama |
+| 学点东西 | 求知欲够了的时候，选一个最近好奇/被问住的题目，用默认模型 + 工具查资料，学完写进学习库、知识库和记忆；这次独处也会在独处日志里留一条「学习」 | 默认 provider（可关 `use_tools`） |
 | 发会儿呆 | 什么都不拿，让本机模型写两三句自己的心里话 | Ollama |
 
 一次只做一件小事；没看完的下次继续。一天最多 `max_sessions_per_day` 次（默认 6），
 两次至少隔 `min_gap_minutes`（默认 30 分钟）。
+
+「学点东西」是**独处时才会自动发生**的学习：原来学习插件独立的 10 分钟定时循环已关掉，
+改由独处活动调度（`study_in_alone` 可关）。聊天里被问住 / 记忆插件递过来的「我不知道」
+仍会 30 秒内走学习流程，属于急单，不等独处。
 
 ## 什么时候她才会动手
 
@@ -33,6 +44,27 @@
 - 下一轮聊天时，会有一小句「你最近独处时看了/读到了…」的注入（`inject_recent_enabled`，可关）。
 - 工具 `my_alone_time`：被问「你平时自己做什么」「你刚才在干嘛」时可以查最近的独处日记。
 - 命令 `/独处`：看她最近独处做了什么；`/独处 来一次`：马上自己找点事做（不等空闲）。
+
+## 学习（原 Humanlike_Learning）
+
+给她的求知欲一条线：需求随时间涨（默认 `growth_per_hour=0.05`），到门槛（`need_threshold=0.6`）
+就去学一件事，学完求知欲回落三成，学到的连同「她自己的看法」存进 `learning.db`。
+
+- 题源：记忆里好奇/提问的原子 → 人格驱动力/常被提到的事 → 「我不知道」队列 → `topics` 话题池 → 内置话题。
+- 学了会：写进 `learning.db`、可选带工具查资料（`use_tools` / `allowed_tools` / `deny_tools`）、
+  写进 Humanlike_Memory 知识库（`feed_memory`）、学会后把「我不知道」标掉。
+- 每天上限 `daily_cap`（默认 3）；连续失败会退避；也可以再学/深挖旧题。
+- 聊天注入：最近学的 1~2 条（`inject_enabled` / `inject_count` / `inject_chars`）。
+- 命令 `/学习` 看求知欲进度，`/学习 列表` 看最近学了什么。
+- 工具 `learn_about(topic)` 当场学；`my_learnings()` 查最近学了什么。
+- 学习面板：**Humanlike_AloneTime → 学习**（`views/learning`），查看求知欲、想学什么、
+  学过的列表，也可以面板上点「现在学一个」。
+
+合并后数据：
+- `data/plugin_data/Humanlike_AloneTime/alone.db`（独处日志）
+- `data/plugin_data/Humanlike_AloneTime/learning.db`（学习库，旧 `Humanlike_Learning` 的库已迁到这里）
+- 旧 `plugin_data/Humanlike_Learning/learning.db` 仍留着当备份；其它插件读取学习库时先找新路径再回退旧路径。
+- 原 `Humanlike_Learning` 插件目录已停用归档，不再单独加载。
 
 ## 要准备什么
 
@@ -57,6 +89,9 @@
 - `movie_dirs` / `book_dirs` / `watch_chunk_seconds` / `read_chars`
 - `local_base_url` / `local_model` / `local_timeout_sec` / `local_num_ctx` / `local_keep_alive`
 - `inject_recent_enabled` / `owner_qq`
+- `study_in_alone` / `need_threshold` / `growth_per_hour` / `daily_cap`
+- `topics` / `use_memory_curiosity` / `use_drives` / `use_tools` / `allowed_tools` / `deny_tools`
+- `feed_memory` / `inject_enabled` / `inject_count` / `inject_chars` / `study_timeout`
 
 ## 跟记忆、人格插件联调
 
@@ -78,13 +113,15 @@
 - 写 `alone.db` 和 `cache/` 临时音频，其余都只读。
 
 
-## 日志面板（1.3.0）
+## 日志面板（2.0）
 
-在 AstrBot 后台插件页里打开 **Humanlike_AloneTime → 独处日志**（views/dashboard），可以看到：
+在 AstrBot 后台插件页里打开 **Humanlike_AloneTime**，现在有两个页面：
+
+**独处日志**（views/dashboard）：
 
 - 现在是不是独处的时机：键鼠空闲 / 没人说话进度条、还差什么条件
-- 今天独处了几次、累计日志、看完的电影 / 读完的书、悟到的道理
-- 全部独处日志：按时间分组，按 电影 / 读书 / 发呆 筛选，可搜片名、书名、感想
+- 今天独处了几次、累计日志、看完的电影 / 读完的书、学过东西的次数、悟到的道理
+- 全部独处日志：按时间分组，按 电影 / 读书 / 学习 / 发呆 筛选，可搜片名、书名、感想
 - 正在看 / 读 的电影书进度、最近从独处里悟到的道理
 
 后端接口（前缀 /Humanlike_AloneTime/page）：
@@ -93,3 +130,9 @@
 - GET media：电影、书、收获
 
 只读数据，不产生独处行为、不改任何库。
+
+**学习**（views/learning）：
+
+- 求知欲进度、今天学了几次、想学什么（人格推过来的）、学过的列表（可按 学科 / 某人 / 技能 筛选）
+- 面板「现在学一个」按钮
+- 后端接口（前缀 /Humanlike_AloneTime/learning/page）：GET overview / learnings / drives，POST study / delete

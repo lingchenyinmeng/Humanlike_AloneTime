@@ -4,8 +4,8 @@
 
   var PREFIX = "/page";
   var api = null;
-  var KIND_ICON = { watch: "🎬", read: "📖", think: "💭" };
-  var KIND_LABEL = { watch: "看电影", read: "读书", think: "发呆" };
+  var KIND_ICON = { watch: "🎬", read: "📖", study: "📚", think: "💭" };
+  var KIND_LABEL = { watch: "看电影", read: "读书", study: "学习", think: "发呆" };
   var state = {
     kind: "",
     q: "",
@@ -84,6 +84,7 @@
       ["累计独处", s.total || 0, "篇日志", ""],
       ["看完电影", (s.films_finished || 0) + " / " + (s.films_total || 0), "部", ""],
       ["读完书", (s.books_finished || 0) + " / " + (s.books_total || 0), "本", ""],
+      ["学过东西", ((s.by_kind && s.by_kind.study) || 0), "次", ""],
       ["悟到的道理", s.lessons_total || 0, "条", ""],
     ];
     $("stats").innerHTML = cards.map(function (c) {
@@ -97,6 +98,7 @@
     $("cntAll").textContent = s ? String(s.total || 0) : "";
     $("cntWatch").textContent = String(by.watch || 0);
     $("cntRead").textContent = String(by.read || 0);
+    $("cntStudy").textContent = String(by.study || 0);
     $("cntThink").textContent = String(by.think || 0);
   }
 
@@ -155,7 +157,7 @@
       var kt = (KIND_ICON[ld.kind] || "") + " " + (KIND_LABEL[ld.kind] || ld.kind_cn || ld.kind);
       $("heroNote").innerHTML =
         '<div class="note-label">上次独处</div>' +
-        '<div class="note-title">' + esc(kt) + ' · ' + esc(ld.kind === "watch" || ld.kind === "read" ? "《" + ld.title + "》" : ld.title) + '</div>' +
+          '<div class="note-title">' + esc(kt) + ' · ' + esc(ld.kind === "watch" || ld.kind === "read" ? "《" + ld.title + "》" : (ld.kind === "study" ? "「" + ld.title + "」" : ld.title)) + '</div>' +
         '<div class="note-text">' + esc(truncate(ld.text, 88)) + '</div>' +
         '<div class="note-time">' + esc(ld.full_text) + '</div>';
     } else {
@@ -195,7 +197,7 @@
   function diaryCard(r) {
     var icon = KIND_ICON[r.kind] || "•";
     var kindLabel = KIND_LABEL[r.kind] || r.kind_cn || r.kind;
-    var title = (r.kind === "watch" || r.kind === "read") ? "《" + (r.title || "") + "》" : (r.title || "");
+    var title = (r.kind === "watch" || r.kind === "read") ? "《" + (r.title || "") + "》" : (r.kind === "study" ? "「" + (r.title || "") + "」" : (r.title || ""));
     var html = '<article class="diary-card k-' + esc(r.kind) + (r.interrupted ? " interrupted" : "") + '">' +
       '<div class="dc-head">' +
         '<span class="kind-pill">' + icon + " " + esc(kindLabel) + '</span>' +
@@ -335,7 +337,7 @@
       renderTabs(d.stats || {});
       renderMedia(md || {});
       await loadDiary(true);
-      $("foot").textContent = "共 " + (d.stats && d.stats.total || 0) + " 篇独处日志 · 她看完、读完、发完呆后都会记在这里";
+  $("foot").textContent = "共 " + (d.stats && d.stats.total || 0) + " 篇独处日志 · 她看完、读完、学完、发完呆后都会记在这里";
     } catch (e) {
       $("foot").textContent = "加载失败：" + (e && e.message ? e.message : e);
       if ($("diaryList").children.length <= 1) {
