@@ -364,5 +364,59 @@
     "hint": "开：求知欲攒够、今天没学满时，独处活动会多一个「学点东西」选项（学完记进独处日志）；关：不在独处里学，只处理「被问住」的急单",
     "type": "bool",
     "default": true
+  },
+  "online_enabled": {
+    "description": "自己从开源网络找下一本书 / 下一部电影",
+    "hint": "本地书/电影看完了，就去 Gutenberg 公版书库、Blender 开源电影镜像、W3C 开放媒体找下一本/下一部，自动下载到插件数据目录的 online/。只下载公版/CC 授权作品，不抓盗版站。默认开",
+    "type": "bool",
+    "default": true
+  },
+  "online_books_enabled": {
+    "description": "在线找小说（Project Gutenberg 公版书）",
+    "hint": "用 Gutendex 在线目录；被墙/超时就退回内置 Gutenberg 公版书目（西遊記、紅樓夢、水滸傳、Pride and Prejudice 等）",
+    "type": "bool",
+    "default": true
+  },
+  "online_movies_enabled": {
+    "description": "在线找电影（Blender 开源电影）",
+    "hint": "从 NLUUG 的 Blender 开源电影镜像目录 + W3C 开放媒体找；只挑 CC 授权短片，优先找短/小文件",
+    "type": "bool",
+    "default": true
+  },
+  "online_book_languages": {
+    "description": "在线找书的语言顺序",
+    "hint": "逗号分隔，默认 zh,en：先找中文公版小说，没有/失败再试英文",
+    "type": "string",
+    "default": "zh,en"
+  },
+  "online_book_max_mb": {
+    "description": "在线小说下载大小上限（MB）",
+    "hint": "默认 12MB；超过这个大小的书跳过",
+    "type": "int",
+    "default": 12
+  },
+  "online_movie_max_mb": {
+    "description": "在线电影下载大小上限（MB）",
+    "hint": "默认 60MB，只找短片/预告；想下完整版可调到 300~700。太大就别下，别把磁盘撑爆",
+    "type": "int",
+    "default": 60
+  },
+  "online_timeout_sec": {
+    "description": "在线找书/找片单次网络超时（秒）",
+    "hint": "默认 25；Gutendex 有时候慢，失败就换内置目录，不卡住独处",
+    "type": "int",
+    "default": 25
+  },
+  "online_retry_minutes": {
+    "description": "在线未找到后多久再试（分钟）",
+    "hint": "默认 30；失败后退避，别每次独处都卡在网络上",
+    "type": "int",
+    "default": 30
+  },
+  "tinker_enabled": {
+    "description": "允许「瞎摆弄」活动",
+    "hint": "翻翻自己的插件、工具、旧文件，写两句。默认开；不想让她乱翻旧东西可以关",
+    "type": "bool",
+    "default": true
   }
 }

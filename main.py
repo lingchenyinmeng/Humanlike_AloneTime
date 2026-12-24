@@ -43,7 +43,7 @@ PLUGIN_NAME = "Humanlike_AloneTime"
     PLUGIN_NAME,
     "噩壤",
     "独处时光（含学习）：电脑空闲时她自己看片、读书、发呆，或带着求知欲学点东西——学到的连同看法写进记忆和知识库。",
-    "2.0.0",
+    "2.1.0",
 )
 class AloneTime(Star):
     def __init__(self, context: Context, config: AstrBotConfig | None = None) -> None:

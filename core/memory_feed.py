@@ -11,8 +11,9 @@ _KIND_PREFIX = {
     "read": "今天电脑空着的时候，我自己读了《{title}》：",
     "think": "今天电脑空着的时候，我自己待了一会儿，心里想：",
     "study": "今天电脑空着的时候，我自己学了一点东西「{title}」：",
+    "tinker": "今天电脑空着的时候，我自己瞎摆弄了一阵：",
 }
-_KIND_CN = {"watch": "看了电影", "read": "读了书", "think": "发了会儿呆", "study": "学了一点东西"}
+_KIND_CN = {"watch": "看了电影", "read": "读了书", "think": "发了会儿呆", "study": "学了一点东西", "tinker": "瞎摆弄了一阵"}
 
 
 def diary_content(kind: str, title: str, diary: str, lesson: str = "") -> str:

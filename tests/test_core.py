@@ -169,7 +169,7 @@ class TestEngine(unittest.TestCase):
             s = AloneStore(os.path.join(d, "alone.db"))
             await s.initialize()
             llm = _FakeLLM(["一个人待着也挺好，窗外的风很轻。"])
-            cfg = {"movie_dirs": "", "book_dirs": ""}
+            cfg = {"movie_dirs": "", "book_dirs": "", "tinker_enabled": False}
             eng = AloneEngine(store=s, llm=llm, conf=cfg, data_dir=d)
             res = await eng.run()
             self.assertEqual(res.kind, "think")

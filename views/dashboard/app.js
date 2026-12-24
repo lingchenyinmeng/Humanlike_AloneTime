@@ -4,8 +4,8 @@
 
   var PREFIX = "/page";
   var api = null;
-  var KIND_ICON = { watch: "🎬", read: "📖", study: "📚", think: "💭" };
-  var KIND_LABEL = { watch: "看电影", read: "读书", study: "学习", think: "发呆" };
+  var KIND_ICON = { watch: "🎬", read: "📖", study: "📚", think: "💭", tinker: "🔧" };
+  var KIND_LABEL = { watch: "看电影", read: "读书", study: "学习", think: "发呆", tinker: "瞎摆弄" };
   var state = {
     kind: "",
     q: "",

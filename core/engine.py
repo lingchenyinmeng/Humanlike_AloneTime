@@ -14,6 +14,8 @@ import subprocess
 import time
 from dataclasses import dataclass
 
+from astrbot.api import logger
+
 from . import media
 
 
@@ -54,7 +56,7 @@ def recent_activity_text(recent: list[dict] | None) -> str:
     之前 think《发呆的时候》会重复三次，小模型会误当成一首叫《发呆的时候》的歌。
     发呆就是发呆，不配标题；看电影/读书才带片名书名；重复的只留一次。
     """
-    labels = {"watch": "看了电影", "read": "读了书", "think": "发过呆", "study": "学了点东西"}
+    labels = {"watch": "看了电影", "read": "读了书", "think": "发过呆", "study": "学了点东西", "tinker": "瞎摆弄了一阵"}
     parts: list[str] = []
     for r in (recent or [])[:3]:
         kind = str((r or {}).get("kind") or "")
@@ -87,6 +89,7 @@ class AloneEngine:
         self.data_dir = data_dir
         self.get_persona = get_persona
         self._player_proc = None
+        self._online = None
 
     def _cfg(self, key: str, default):
         return self.conf.get(key, default)
@@ -194,11 +197,27 @@ class AloneEngine:
 
     # ---------- 准备候选 ----------
 
+    def _get_online(self):
+        if self._online is None:
+            from .online_library import OnlineLibrary
+
+            self._online = OnlineLibrary(self.store, self.conf, self.data_dir)
+        return self._online
+
     async def _refresh_library(self) -> dict:
         movie_exts = media.parse_exts(self._cfg("movie_exts", ""), media.VIDEO_EXTS)
         book_exts = media.parse_exts(self._cfg("book_exts", ""), media.BOOK_EXTS)
-        movies = media.scan_media(self._cfg("movie_dirs", ""), movie_exts)
-        books = media.scan_media(self._cfg("book_dirs", ""), book_exts)
+        online = self._get_online()
+        movie_dirs = media.parse_dirs(self._cfg("movie_dirs", ""))
+        book_dirs = media.parse_dirs(self._cfg("book_dirs", ""))
+        for d in (online.movie_dir,):
+            if d and d not in movie_dirs:
+                movie_dirs.append(d)
+        for d in (online.book_dir,):
+            if d and d not in book_dirs:
+                book_dirs.append(d)
+        movies = media.scan_media(movie_dirs, movie_exts)
+        books = media.scan_media(book_dirs, book_exts)
         for p in movies:
             await self.store.ensure_film(p, os.path.splitext(os.path.basename(p))[0])
         for p in books:
@@ -207,6 +226,27 @@ class AloneEngine:
         brows = await self.store.list_books()
         open_films = [f for f in films if not int(f.get("finished") or 0)]
         open_books = [b for b in brows if not int(b.get("finished") or 0)]
+        # 本地看完了（或本来就没书/片）——自己去开源网络找下一本 / 下一部。
+        if online.enabled:
+            if not open_films and online.movies_enabled:
+                try:
+                    got = await online.ensure_movie()
+                    if got:
+                        logger.info(f"[alone] 开源电影已就位：{got}")
+                except Exception as e:
+                    logger.debug(f"[alone] 在线找电影失败: {e!r}")
+            if not open_books and online.books_enabled:
+                try:
+                    got = await online.ensure_book()
+                    if got:
+                        logger.info(f"[alone] 开源书已就位：{got}")
+                except Exception as e:
+                    logger.debug(f"[alone] 在线找书失败: {e!r}")
+            if (not open_films and online.movies_enabled) or (not open_books and online.books_enabled):
+                films = await self.store.list_films()
+                brows = await self.store.list_books()
+                open_films = [f for f in films if not int(f.get("finished") or 0)]
+                open_books = [b for b in brows if not int(b.get("finished") or 0)]
         return {"films": open_films, "books": open_books, "all_films": films, "all_books": brows}
 
     # ---------- 选一个 ----------
@@ -218,6 +258,7 @@ class AloneEngine:
             "watch": "看一点电影",
             "read": "读一点书",
             "study": "学点东西，弄明白一件最近好奇的事",
+            "tinker": "瞎摆弄，翻翻自己的插件和旧文件",
             "think": "发会儿呆，写两句心里话",
         }
         lines = []
@@ -244,7 +285,7 @@ class AloneEngine:
                         and len(recent) >= 2
                         and all(str(r.get("kind") or "") == picked for r in recent[:2])
                     ):
-                        for k in ("watch", "read", "study", "think"):
+                        for k in ("watch", "read", "study", "tinker", "think"):
                             if k in options and k != picked:
                                 return k
                     return picked
@@ -290,8 +331,20 @@ class AloneEngine:
                 await self.store.update_film(path, finished=1, updated_at=time.time())
                 films.remove(film)
                 continue
+            meta = {}
+            try:
+                from .online_library import read_sidecar
+
+                meta = read_sidecar(path)
+            except Exception:
+                meta = {}
             excerpt = media.subtitle_excerpt(path, start, chunk, duration)
             notes_from = "字幕"
+            desc = str(meta.get("description") or "").strip()
+            if not excerpt and desc:
+                # 开源短片通常没有字幕、对白也少：片库简介就是这一段的「内容」
+                excerpt = desc[:1500]
+                notes_from = "从简介里看到"
             if not excerpt and asr:
                 excerpt = await asyncio.to_thread(
                     media.transcribe_window, ffmpeg, asr, path, start, chunk,
@@ -325,11 +378,23 @@ class AloneEngine:
                     if (not interrupted) and used < 0.5:
                         # 播放器没起来：退回原来只读字幕/听写的做法
                         played_by_player = False
+            source_note = ""
+            if meta.get("license") or meta.get("source"):
+                source_note = (
+                    f"\n（这是开源电影，来源：{meta.get('source') or '开源片库'}；"
+                    f"授权：{meta.get('license') or 'CC'}。）"
+                )
             prompt = (
                 f"你正在自己看《{title}》，看到 {mmss(start)} 这一段。\n"
-                f"这一段你{notes_from}的内容：\n{excerpt[:1500]}\n\n"
+                f"这一段你{notes_from}的内容：\n{excerpt[:1500]}\n"
+                f"{source_note}\n"
                 "写一两句你此刻的感想，像随手记的：30~80 字，第一人称，不要复述剧情，不要列点。"
                 "另起一行写「收获：」加上你从这一段里悟到的道理或想成为的样子（10~30字，第一人称，比如「遇事要有一颗平常心」）；没有感悟就写「收获：无」。"
+                + (
+                    "\n（这段只有简介，没有字幕；就写看完简介后的感觉。）"
+                    if notes_from == "从简介里看到"
+                    else ""
+                )
             )
             raw = await self.llm.chat(self._base_system(persona), prompt, temperature=0.85)
             diary, lesson = split_diary_and_lesson(raw)
@@ -383,6 +448,21 @@ class AloneEngine:
             return ActivityResult("read", title, diary, lesson=lesson)
         return None
 
+    async def _tinker(self, persona: str, recent: list[dict]) -> ActivityResult | None:
+        """瞎摆弄：翻自己的插件、工具、旧文件，挑一样看看，写两句。"""
+        prompt = (
+            "电脑空着，你自己待着。最近做过：{rec}。\n"
+            "你不干正事，就想翻翻自己身上的东西：插件目录、工具列表、旧日记、记忆库里的旧事，"
+            "或者随便哪个能翻的地方。挑一样你想看的，说说你想看什么、为什么，以及你翻到了什么。\n"
+            "写两三句，30~80 字，第一人称口语。不要列点，不要写成汇报，不要说自己在写日记。"
+        )
+        prompt = prompt.format(rec=recent_activity_text(recent))
+        diary = await self.llm.chat(self._base_system(persona), prompt, temperature=0.95)
+        diary = diary.strip().strip('"')[:300]
+        if not diary:
+            return None
+        return ActivityResult("tinker", "瞎摆弄", diary)
+
     async def _think(self, persona: str, recent: list[dict]) -> ActivityResult | None:
         rec = recent_activity_text(recent)
         prompt = (
@@ -421,6 +501,8 @@ class AloneEngine:
             sugg["read"] = lib["books"][0].get("title") or ""
         if study_available and study_handler is not None:
             options.append("study")
+        if bool(self._cfg("tinker_enabled", True)):
+            options.append("tinker")
         options.append("think")
         recent = await self.store.recent_diary(limit=3)
         persona = await self._persona(get_persona)
@@ -432,6 +514,8 @@ class AloneEngine:
             res = await self._read(lib, persona)
         elif kind == "study" and study_handler is not None:
             res = await study_handler()
+        elif kind == "tinker":
+            res = await self._tinker(persona, recent)
         if res is None:
             res = await self._think(persona, recent)
         return res

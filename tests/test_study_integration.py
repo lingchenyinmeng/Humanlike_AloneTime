@@ -75,7 +75,11 @@ class TestStudyAsAloneActivity(unittest.TestCase):
             s = AloneStore(os.path.join(d, "alone.db"))
             await s.initialize()
             llm = _FakeLLM(["一个人待着也挺好。"])
-            eng = AloneEngine(store=s, llm=llm, conf={"movie_dirs": "", "book_dirs": ""}, data_dir=d)
+            eng = AloneEngine(
+                store=s, llm=llm,
+                conf={"movie_dirs": "", "book_dirs": "", "tinker_enabled": False},
+                data_dir=d,
+            )
             res = await eng.run(study_available=False, study_handler=None)
             self.assertEqual(res.kind, "think")
 

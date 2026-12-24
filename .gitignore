@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 data/
 .venv/
+
+# 本地快速编辑备份
+*.bak
+*.bak-*

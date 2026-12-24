@@ -6,6 +6,11 @@
 所有「想」的事情都由**本机 Ollama 小模型**来想，不花外部 API 的钱；每一步都慢一点，
 像真的在过日子。
 
+> **v2.1.0：本地书 / 电影看完了，她会自己去开源网络找下一本 / 下一部。**
+> 书来自 Project Gutenberg 公版书库（Gutendex 目录，优先中文公版小说）；
+> 电影来自 Blender Studio 开源电影 / W3C 开放媒体 / NLUUG 的 Blender 镜像（CC-BY）。
+> 只下公版书和 CC 授权电影，不碰盗版站；下载放在插件数据目录 `online/` 里。
+
 > **v2.0.0：原 Humanlike_Learning 已并入本插件。**
 > 独处活动多了一个「学点东西」：求知欲攒够了、今天还没学满时，她会在独处时去弄明白一件
 > 最近好奇的事；学到的连同自己的看法写进记忆/知识库。原来的学习面板现在是本插件的
@@ -19,6 +24,7 @@
 | 看一点电影 | 从电影文件夹里挑一部没看完的，按 `watch_chunk_seconds`（默认 90 秒）读字幕；没字幕就用本机 sherpa-onnx 听这一段的声音；让本机模型写一句感想，记下看到第几秒，下次接着看 | ffmpeg + 本地 ASR + Ollama |
 | 读一点书 | 从书文件夹挑一本没读完的，读 `read_chars`（默认 1800 字）的一段，写一句读后想法，记下读到哪 | txt / md / epub（装了 PyMuPDF 还可读 pdf）+ Ollama |
 | 学点东西 | 求知欲够了的时候，选一个最近好奇/被问住的题目，用默认模型 + 工具查资料，学完写进学习库、知识库和记忆；这次独处也会在独处日志里留一条「学习」 | 默认 provider（可关 `use_tools`） |
+| 瞎摆弄 | 翻翻自己的插件、工具、旧文件，挑一样看看，写两句心里话（`tinker_enabled` 可关） | Ollama |
 | 发会儿呆 | 什么都不拿，让本机模型写两三句自己的心里话 | Ollama |
 
 一次只做一件小事；没看完的下次继续。一天最多 `max_sessions_per_day` 次（默认 6），
@@ -27,6 +33,30 @@
 「学点东西」是**独处时才会自动发生**的学习：原来学习插件独立的 10 分钟定时循环已关掉，
 改由独处活动调度（`study_in_alone` 可关）。聊天里被问住 / 记忆插件递过来的「我不知道」
 仍会 30 秒内走学习流程，属于急单，不等独处。
+
+## 自己去开源网络找下一本 / 下一部（2.1.0）
+
+本地 `book_dirs` / `movie_dirs` 里没有没读完 / 没看完的东西时，她会自己去开源网络找：
+
+- **小说**：先查 Gutendex 的 Project Gutenberg 目录（`online_book_languages` 默认 `zh,en`，优先中文），
+  筛公版小说；网络不通就退回内置公版书目（西遊記、紅樓夢、三國志演義、水滸傳、Pride and Prejudice……）。
+  下载纯文本（没有纯文本就 EPUB），阅读前去掉 Gutenberg 的许可头。
+- **电影**：查 NLUUG 的 Blender 开源电影镜像目录，再加 W3C 开放媒体直链；
+  只拿 CC 授权、大小不超过 `online_movie_max_mb`（默认 60MB）的短片 / 预告。
+  片库带中文简介、来源、授权；没有字幕时用简介兜底写独处感想（会告诉本机模型这是简介）。
+- 找到候选后从里面随机挑一个（优先短的、没看过的；不额外耽误本机模型），再下载。
+  下载后写进 `alone.db` 的 films / books，并写一份 `*.info.json` 记住来源与授权。
+- 下载目录：
+  - `data/plugin_data/Humanlike_AloneTime/online/movies/`
+  - `data/plugin_data/Humanlike_AloneTime/online/books/`
+- 在线失败会退避 `online_retry_minutes`（默认 30 分钟），不卡住每次独处；
+  已经下过的记进 `online_*_seen`，不会反复下同一本 / 同一部。
+
+安全边界：
+
+- 只允许白名单 HTTPS 主机：`gutendex.com`、`www.gutenberg.org`、`ftp.nluug.nl`、`media.w3.org`；
+- 只下公版 / CC 授权内容，不抓盗版小说 / 影视站；
+- 有大小上限，zip 只按 basename 解出视频、拒绝 `../` 路径；下载的是数据，不执行。
 
 ## 什么时候她才会动手
 
@@ -92,6 +122,9 @@
 - `study_in_alone` / `need_threshold` / `growth_per_hour` / `daily_cap`
 - `topics` / `use_memory_curiosity` / `use_drives` / `use_tools` / `allowed_tools` / `deny_tools`
 - `feed_memory` / `inject_enabled` / `inject_count` / `inject_chars` / `study_timeout`
+- `online_enabled` / `online_books_enabled` / `online_movies_enabled`
+- `online_book_languages` / `online_book_max_mb` / `online_movie_max_mb`
+- `online_timeout_sec` / `online_retry_minutes`
 
 ## 跟记忆、人格插件联调
 
@@ -108,6 +141,7 @@
 ## 安全边界
 
 - 只读电影、书、本机模型输出；不删除、不改文件、不执行下载。
+- 在线找来的书 / 电影只来自白名单里的公版书 / CC 开源电影；只下载到插件 `online/` 缓存。
 - 不调用任何付费接口——`LocalLLM` 会检查地址只允许本机/内网。
 - 不操作鼠标键盘与窗口，画面也不截图；不打扰正在用电脑的人。
 - 写 `alone.db` 和 `cache/` 临时音频，其余都只读。
